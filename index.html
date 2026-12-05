@@ -149,25 +149,92 @@
 
     <!-- 05 WORK -->
     <section class="sec work" id="work" data-label="Planet / Selected work">
-      <div class="sec__head">
-        <span class="kicker mono">04 — Portfolio</span>
-        <h2 class="reveal">Projects that speak <em>for themselves</em></h2>
+      <div class="sec__head work__head">
+        <div>
+          <span class="kicker mono">04 — Portfolio</span>
+          <h2 class="reveal">Projects that speak <em>for themselves</em></h2>
+        </div>
+        <div class="carousel__ctrl reveal">
+          <span class="carousel__count mono"><b>01</b> / 07</span>
+          <button class="carousel__btn" type="button" data-dir="-1" aria-label="Previous project">←</button>
+          <button class="carousel__btn" type="button" data-dir="1" aria-label="Next project">→</button>
+        </div>
       </div>
-      <div class="grid">
-        <figure class="proj proj--wide reveal"><div class="proj__img"><img src="/work/1.webp" alt="Luxe Cosmetics Rebrand" loading="lazy" /></div>
-          <figcaption><span class="mono">N°01 · Graphic Design</span><h3>Luxe Cosmetics Rebrand</h3><p>A complete visual identity overhaul.</p></figcaption></figure>
-        <figure class="proj reveal"><div class="proj__img"><img src="/work/2.webp" alt="NovaTech Website" loading="lazy" /></div>
-          <figcaption><span class="mono">N°02 · Web Development</span><h3>NovaTech Website</h3><p>A modern digital experience built to perform.</p></figcaption></figure>
-        <figure class="proj reveal"><div class="proj__img"><img src="/work/3.webp" alt="MINO AI Assistant" loading="lazy" /></div>
-          <figcaption><span class="mono">N°03 · AI Solutions</span><h3>MINO AI Assistant</h3><p>Smart AI for better workflows.</p></figcaption></figure>
-        <figure class="proj reveal"><div class="proj__img"><img src="/work/4.webp" alt="Automotive Campaign" loading="lazy" /></div>
-          <figcaption><span class="mono">N°04 · Graphic Design</span><h3>Automotive Campaign</h3><p>Premium campaign and visual direction.</p></figcaption></figure>
-        <figure class="proj reveal"><div class="proj__img"><img src="/work/5.webp" alt="E-Commerce Experience" loading="lazy" /></div>
-          <figcaption><span class="mono">N°05 · Web Development</span><h3>E-Commerce Experience</h3><p>A clean, modern shopping experience.</p></figcaption></figure>
-        <figure class="proj reveal"><div class="proj__img"><img src="/work/6.webp" alt="Brand Identity Design" loading="lazy" /></div>
-          <figcaption><span class="mono">N°06 · Graphic Design</span><h3>Brand Identity Design</h3><p>A distinctive visual identity.</p></figcaption></figure>
-        <figure class="proj proj--wide reveal"><div class="proj__img"><img src="/work/7.webp" alt="AI Agent Platform" loading="lazy" /></div>
-          <figcaption><span class="mono">N°07 · AI + Development</span><h3>AI Agent Platform</h3><p>Intelligent automation for modern businesses.</p></figcaption></figure>
+      <div class="carousel reveal" aria-roledescription="carousel" aria-label="Selected work" tabindex="0">
+        <div class="carousel__track">
+          <figure class="slide is-active" data-index="0" aria-roledescription="slide" aria-label="1 of 7">
+            <div class="slide__img"><img src="/work/1.webp" alt="Luxe Cosmetics Rebrand" loading="eager" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°01</span>
+              <span class="slide__cat mono">Graphic Design</span>
+              <h3>Luxe Cosmetics Rebrand</h3>
+              <p>A complete visual identity overhaul.</p>
+            </figcaption>
+          </figure>
+          <figure class="slide" data-index="1" aria-roledescription="slide" aria-label="2 of 7">
+            <div class="slide__img"><img src="/work/2.webp" alt="NovaTech Website" loading="eager" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°02</span>
+              <span class="slide__cat mono">Web Development</span>
+              <h3>NovaTech Website</h3>
+              <p>A modern digital experience built to perform.</p>
+            </figcaption>
+          </figure>
+          <figure class="slide" data-index="2" aria-roledescription="slide" aria-label="3 of 7">
+            <div class="slide__img"><img src="/work/3.webp" alt="MINO AI Assistant" loading="eager" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°03</span>
+              <span class="slide__cat mono">AI Solutions</span>
+              <h3>MINO AI Assistant</h3>
+              <p>Smart AI for better workflows.</p>
+            </figcaption>
+          </figure>
+          <figure class="slide" data-index="3" aria-roledescription="slide" aria-label="4 of 7">
+            <div class="slide__img"><img src="/work/4.webp" alt="Automotive Campaign" loading="lazy" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°04</span>
+              <span class="slide__cat mono">Graphic Design</span>
+              <h3>Automotive Campaign</h3>
+              <p>Premium campaign and visual direction.</p>
+            </figcaption>
+          </figure>
+          <figure class="slide" data-index="4" aria-roledescription="slide" aria-label="5 of 7">
+            <div class="slide__img"><img src="/work/5.webp" alt="E-Commerce Experience" loading="lazy" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°05</span>
+              <span class="slide__cat mono">Web Development</span>
+              <h3>E-Commerce Experience</h3>
+              <p>A clean, modern shopping experience.</p>
+            </figcaption>
+          </figure>
+          <figure class="slide" data-index="5" aria-roledescription="slide" aria-label="6 of 7">
+            <div class="slide__img"><img src="/work/6.webp" alt="Brand Identity Design" loading="lazy" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°06</span>
+              <span class="slide__cat mono">Graphic Design</span>
+              <h3>Brand Identity Design</h3>
+              <p>A distinctive visual identity.</p>
+            </figcaption>
+          </figure>
+          <figure class="slide" data-index="6" aria-roledescription="slide" aria-label="7 of 7">
+            <div class="slide__img"><img src="/work/7.webp" alt="AI Agent Platform" loading="lazy" draggable="false" /></div>
+            <figcaption class="slide__cap">
+              <span class="slide__num mono">N°07</span>
+              <span class="slide__cat mono">AI + Development</span>
+              <h3>AI Agent Platform</h3>
+              <p>Intelligent automation for modern businesses.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="carousel__dots" role="tablist" aria-label="Choose project">
+        <button type="button" role="tab" aria-label="Luxe Cosmetics Rebrand" aria-selected="true"><span></span></button>
+        <button type="button" role="tab" aria-label="NovaTech Website"><span></span></button>
+        <button type="button" role="tab" aria-label="MINO AI Assistant"><span></span></button>
+        <button type="button" role="tab" aria-label="Automotive Campaign"><span></span></button>
+        <button type="button" role="tab" aria-label="E-Commerce Experience"><span></span></button>
+        <button type="button" role="tab" aria-label="Brand Identity Design"><span></span></button>
+        <button type="button" role="tab" aria-label="AI Agent Platform"><span></span></button>
       </div>
     </section>
 

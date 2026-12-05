@@ -124,7 +124,7 @@ addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; }, { pa
   cursor.style.transform = `translate(${cx}px, ${cy}px)`;
   requestAnimationFrame(loop);
 })();
-document.addEventListener('pointerover', (e) => cursor.classList.toggle('hover', !!e.target.closest('a, button, .proj, input, select, textarea')));
+document.addEventListener('pointerover', (e) => cursor.classList.toggle('hover', !!e.target.closest('a, button, .slide.is-active, input, select, textarea')));
 $$('.card').forEach((c) => c.addEventListener('pointermove', (e) => {
   const r = c.getBoundingClientRect();
   c.style.setProperty('--mx', `${e.clientX - r.left}px`);
@@ -187,3 +187,82 @@ function enter() {
   $$('.counter').forEach((el) => countIO.observe(el));
   $$('[data-scramble]').forEach((el, i) => setTimeout(() => scramble(el), 400 + i * 60));
 }
+
+/* ---------------- portfolio carousel ---------------- */
+(() => {
+  const root = $('.carousel');
+  if (!root) return;
+  const track = $('.carousel__track', root);
+  const slides = $$('.slide', track);
+  const dots = $$('.carousel__dots button');
+  const countEl = $('.carousel__count b');
+  const AUTO = 5000;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.style.setProperty('--auto', `${AUTO}ms`);
+  let idx = 0, timer = 0, hover = false, visible = false;
+
+  const place = (dx = 0) => {
+    const s = slides[idx];
+    const center = s.offsetLeft + s.offsetWidth / 2;
+    track.style.transform = `translate3d(${root.offsetWidth / 2 - center + dx}px,0,0)`;
+  };
+  const go = (i) => {
+    idx = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => {
+      s.classList.toggle('is-active', k === idx);
+      s.setAttribute('aria-hidden', k === idx ? 'false' : 'true');
+    });
+    dots.forEach((d, k) => {
+      if (k === idx) { d.setAttribute('aria-selected', 'true'); const sp = d.firstElementChild; sp.replaceWith(sp.cloneNode()); }
+      else d.removeAttribute('aria-selected');
+    });
+    countEl.textContent = String(idx + 1).padStart(2, '0');
+    place();
+    schedule();
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    const run = visible && !hover && !reduced && !document.hidden;
+    root.classList.toggle('paused', !run);
+    if (run) timer = setTimeout(() => go(idx + 1), AUTO);
+  };
+
+  $$('.carousel__btn').forEach((b) => b.addEventListener('click', () => go(idx + +b.dataset.dir)));
+  dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
+  slides.forEach((s, k) => s.addEventListener('click', () => { if (!moved && k !== idx) go(k); }));
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
+  });
+  root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
+  root.addEventListener('pointerleave', () => { hover = false; schedule(); });
+  document.addEventListener('visibilitychange', schedule);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }, { threshold: 0.35 }).observe(root);
+
+  // drag / swipe
+  let startX = 0, startY = 0, dx = 0, dragging = false, moved = false;
+  root.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    dragging = true; moved = false; dx = 0; startX = e.clientX; startY = e.clientY;
+  });
+  addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - startY)) {
+      moved = true; root.classList.add('dragging'); clearTimeout(timer);
+    }
+    if (moved) place(dx);
+  });
+  addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false; root.classList.remove('dragging');
+    if (moved) {
+      const limit = Math.min(120, slides[idx].offsetWidth * 0.15);
+      go(dx < -limit ? idx + 1 : dx > limit ? idx - 1 : idx);
+      setTimeout(() => { moved = false; }, 0);
+    }
+  });
+  addEventListener('resize', () => place());
+  addEventListener('load', () => place());
+  go(0);
+})();
