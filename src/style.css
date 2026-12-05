@@ -167,26 +167,57 @@ p { color: var(--ice-dim); line-height: 1.6; font-size: 16px; }
 .services .sec__head { text-align: center; display: grid; justify-items: center; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34vh; }
 .card {
-  position: relative; padding: 28px; border: 1px solid var(--line); border-radius: 18px;
-  background: linear-gradient(160deg, rgba(20, 30, 54, 0.82), rgba(7, 12, 26, 0.88));
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  display: flex; flex-direction: column; gap: 16px; overflow: hidden;
-  transition: border-color 0.4s, transform 0.6s var(--ease) !important;
+  position: relative; padding: 30px; border-radius: 22px; isolation: isolate;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(165deg, rgba(22, 33, 60, 0.86), rgba(7, 12, 26, 0.92)) padding-box,
+    linear-gradient(160deg, rgba(200, 220, 255, 0.34), rgba(200, 220, 255, 0.08) 40%, rgba(0, 140, 255, 0.28)) border-box;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  display: flex; flex-direction: column; gap: 18px; overflow: hidden;
+  transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease) !important;
 }
 .card::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s;
-  background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 140, 255, 0.18), transparent 45%);
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 140, 255, 0.2), transparent 45%);
 }
-.card:hover { border-color: rgba(230, 240, 255, 0.4); transform: translateY(-6px) !important; }
+.card::after { /* big index watermark */
+  content: attr(data-n); position: absolute; right: 78px; bottom: -28px; z-index: -1; pointer-events: none;
+  font-size: 170px; font-weight: 600; letter-spacing: -0.06em; line-height: 1;
+  color: transparent; -webkit-text-stroke: 1px rgba(200, 220, 255, 0.1); transition: -webkit-text-stroke-color 0.5s, transform 0.8s var(--ease);
+}
+.card:hover { transform: translateY(-8px) !important; box-shadow: 0 30px 80px -30px rgba(0, 140, 255, 0.45); }
 .card:hover::before { opacity: 1; }
-.card__top { display: flex; justify-content: space-between; color: var(--ice-dim); }
-.tag { color: var(--warm); }
-.card h3 { font-size: 30px; margin-top: 30px; }
+.card:hover::after { -webkit-text-stroke-color: rgba(200, 220, 255, 0.22); transform: translateY(-6px); }
+.card--featured {
+  background:
+    linear-gradient(165deg, rgba(34, 36, 58, 0.88), rgba(9, 13, 28, 0.94)) padding-box,
+    linear-gradient(150deg, rgba(255, 188, 81, 0.85), rgba(255, 211, 160, 0.25) 35%, rgba(0, 140, 255, 0.35)) border-box;
+  box-shadow: 0 30px 90px -40px rgba(255, 188, 81, 0.5);
+}
+.card--featured::after { -webkit-text-stroke-color: rgba(255, 188, 81, 0.16); }
+.card--featured:hover { box-shadow: 0 30px 90px -30px rgba(255, 188, 81, 0.55); }
+.card__top { display: flex; justify-content: space-between; align-items: flex-start; }
+.card__icon {
+  width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; color: var(--ice);
+  background: linear-gradient(140deg, rgba(0, 140, 255, 0.28), rgba(0, 140, 255, 0.05));
+  border: 1px solid rgba(0, 140, 255, 0.35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px -12px rgba(0, 140, 255, 0.6);
+  transition: transform 0.6s var(--ease);
+}
+.card__icon svg { width: 26px; height: 26px; }
+.card:hover .card__icon { transform: rotate(-8deg) scale(1.06); }
+.card--featured .card__icon { color: var(--warm); background: linear-gradient(140deg, rgba(255, 188, 81, 0.26), rgba(255, 188, 81, 0.04)); border-color: rgba(255, 188, 81, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 30px -12px rgba(255, 188, 81, 0.6); }
+.card__idx { color: var(--ice-dim); padding-top: 6px; }
+.tag { color: var(--bg); background: linear-gradient(100deg, var(--warm), var(--peach)); padding: 7px 12px; border-radius: 100px; font-size: 10px; font-weight: 600; }
+.card h3 { font-size: 30px; margin-top: 14px; }
 .card p { font-size: 15px; }
-.card ul { list-style: none; display: grid; gap: 9px; color: var(--ice); font-size: 10.5px; padding: 18px 0; border-top: 1px solid var(--line); }
-.card li::before { content: '◇ '; color: var(--blue); }
-.card__cta { margin-top: auto; color: var(--ice); padding-top: 6px; }
-.card__cta:hover { color: var(--warm); }
+.card__chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px; }
+.card__chips li { font-size: 9.5px; letter-spacing: 0.08em; color: var(--ice); padding: 8px 12px; border-radius: 100px; border: 1px solid var(--line); background: rgba(230, 240, 255, 0.04); transition: border-color 0.3s, background 0.3s; }
+.card__chips li:hover { border-color: rgba(0, 140, 255, 0.6); background: rgba(0, 140, 255, 0.1); }
+.card__cta { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ice); }
+.card__cta i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px; border: 1px solid var(--line); transition: background 0.4s, color 0.4s, border-color 0.4s, transform 0.5s var(--ease); }
+.card__cta:hover i, .card:hover .card__cta i { background: var(--ice); color: var(--bg); border-color: var(--ice); transform: rotate(-45deg); }
+.card--featured:hover .card__cta i, .card--featured .card__cta:hover i { background: var(--warm); border-color: var(--warm); }
+
 
 /* work */
 /* ---------- portfolio carousel ---------- */
@@ -337,8 +368,10 @@ p { color: var(--ice-dim); line-height: 1.6; font-size: 16px; }
 
   /* services */
   .cards { margin-top: 30vh; }
-  .card { padding: 22px; }
-  .card h3 { font-size: 26px; margin-top: 18px; }
+  .card { padding: 22px; gap: 16px; }
+  .card h3 { font-size: 26px; margin-top: 8px; }
+  .card__icon { width: 50px; height: 50px; border-radius: 14px; }
+  .card::after { font-size: 130px; bottom: -20px; }
 
   /* process */
   .process { padding-top: 40vh; }
