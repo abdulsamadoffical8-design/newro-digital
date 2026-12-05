@@ -324,18 +324,19 @@
         <form class="form reveal" id="contactForm" novalidate>
           <div class="form__head">
             <h3>Start a project</h3>
-            <span class="mono">Free proposal · 24h reply</span>
           </div>
           <div class="row">
             <label><span class="mono">Name</span><input name="name" id="name" required autocomplete="name" placeholder="Your name" /></label>
             <label><span class="mono">Email</span><input name="email" id="email" type="email" required autocomplete="email" placeholder="you@company.com" /></label>
           </div>
-          <fieldset class="form__services">
-            <legend class="mono">I'm interested in</legend>
-            <label class="pill"><input type="radio" name="service" value="Graphic Design" required /><span>Graphic Design</span></label>
-            <label class="pill"><input type="radio" name="service" value="Web Development" /><span>Web Development</span></label>
-            <label class="pill"><input type="radio" name="service" value="AI Agents" /><span>AI Agents</span></label>
-          </fieldset>
+          <label><span class="mono">Service</span>
+            <span class="select">
+              <select name="service" id="service" required>
+                <option value="">Select a service</option>
+                <option>Graphic Design</option><option>Web Development</option><option>AI Agents</option>
+              </select>
+            </span>
+          </label>
           <label><span class="mono">Message</span><textarea name="message" id="message" rows="3" required placeholder="A few lines about your project, goals and timeline"></textarea></label>
           <div class="form__foot">
             <button type="submit" class="btn btn--solid form__send"><span>Send message</span><i aria-hidden="true">→</i></button>

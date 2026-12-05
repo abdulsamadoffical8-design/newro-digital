@@ -36,7 +36,7 @@ $$('a[href^="#"]').forEach((a) =>
     closeMenu();
     lenis.scrollTo(el, { duration: 2.2, offset: 0 });
     const svc = a.dataset.service;
-    if (svc) { const r = $(`input[name="service"][value="${svc}"]`); if (r) r.checked = true; }
+    if (svc) $('#service').value = svc;
   }),
 );
 
@@ -122,13 +122,19 @@ $$('[data-scramble]').forEach((el) => el.addEventListener('mouseenter', () => sc
 
 /* ---------------- cursor + card light ---------------- */
 const cursor = $('#cursor');
-let cx = innerWidth / 2, cy = innerHeight / 2, tx = cx, ty = cy;
-addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
-(function loop() {
+let cx = innerWidth / 2, cy = innerHeight / 2, tx = cx, ty = cy, cursorRaf = 0;
+// only animate while the cursor is catching up; idle = no work per frame
+const cursorLoop = () => {
   cx += (tx - cx) * 0.22; cy += (ty - cy) * 0.22;
-  cursor.style.transform = `translate(${cx}px, ${cy}px)`;
-  requestAnimationFrame(loop);
-})();
+  cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+  cursorRaf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.3 ? requestAnimationFrame(cursorLoop) : 0;
+};
+if (matchMedia('(hover: hover)').matches) {
+  addEventListener('pointermove', (e) => {
+    tx = e.clientX; ty = e.clientY;
+    if (!cursorRaf) cursorRaf = requestAnimationFrame(cursorLoop);
+  }, { passive: true });
+}
 document.addEventListener('pointerover', (e) => cursor.classList.toggle('hover', !!e.target.closest('a, button, .slide.is-active, input, select, textarea')));
 $$('.card').forEach((c) => c.addEventListener('pointermove', (e) => {
   const r = c.getBoundingClientRect();

@@ -38,8 +38,10 @@ export function createScene(canvas, { onVeil } = {}) {
   const isMobile = matchMedia('(max-width: 820px)').matches;
   const lowPower = isMobile || (navigator.hardwareConcurrency || 8) <= 4;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.25 : 1.6));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+  // the scene is a soft, bloomed backdrop: rendering above ~1.25× density costs a lot and shows little
+  const DPR_MAX = Math.min(devicePixelRatio, lowPower ? 1 : 1.25);
+  renderer.setPixelRatio(DPR_MAX);
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -347,7 +349,7 @@ export function createScene(canvas, { onVeil } = {}) {
   core.add(dot);
 
   /* ---------------- snow ---------------- */
-  const snowN = lowPower ? 1800 : 4000;
+  const snowN = lowPower ? 1400 : 2600;
   const snowGeo = new THREE.BufferGeometry();
   {
     const p = new Float32Array(snowN * 3);
@@ -371,7 +373,7 @@ export function createScene(canvas, { onVeil } = {}) {
         p.z += cos(uTime*.3 + seed*20.)*.6;
         vec4 mv = modelViewMatrix*vec4(p,1.);
         gl_Position = projectionMatrix*mv;
-        gl_PointSize = (14.+seed*22.) * uPR / -mv.z;
+        gl_PointSize = min((14.+seed*22.) / -mv.z, 18.) * uPR; // cap near flakes: big sprites = heavy overdraw
         vA = smoothstep(60.,4.,-mv.z) * (.35+.55*seed);
       }`,
     fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(vec3(.92,.96,1.), vA*smoothstep(.5,.0,d)); }`,
@@ -383,6 +385,9 @@ export function createScene(canvas, { onVeil } = {}) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.5, 0.82);
+  // a soft glow needs no detail: run the bloom chain at half the size it would pick (¼ of the frame)
+  const bloomSetSize = bloom.setSize.bind(bloom);
+  bloom.setSize = (w, h) => bloomSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -413,6 +418,38 @@ export function createScene(canvas, { onVeil } = {}) {
   };
   addEventListener('resize', resize);
 
+  /* ---------------- adaptive quality ----------------
+     Watch real frame times; when the device can't keep up, step down:
+     render density → bloom off → 30 fps. Never steps back up (no flicker). */
+  const LEVELS = [
+    { dpr: DPR_MAX, bloom: true, fps: 0 },
+    { dpr: Math.min(DPR_MAX, 1), bloom: true, fps: 0 },
+    { dpr: Math.min(DPR_MAX, 0.8), bloom: true, fps: 0 },
+    { dpr: Math.min(DPR_MAX, 0.8), bloom: false, fps: 0 },
+    { dpr: Math.min(DPR_MAX, 0.7), bloom: false, fps: 30 },
+  ];
+  let level = 0;
+  const applyLevel = (l) => {
+    level = l;
+    const q = LEVELS[l];
+    renderer.setPixelRatio(q.dpr);
+    composer.setPixelRatio(q.dpr);
+    resize();
+    bloom.enabled = q.bloom;
+    snowMat.uniforms.uPR.value = q.dpr;
+    scene.userData.stars.uniforms.uPR.value = q.dpr;
+  };
+  let sampleT = 0, sampleN = 0, warm = 0;
+  const watchFrame = (rawDt) => {
+    if (warm < 90) { warm++; return; } // skip shader compile / intro hitches
+    sampleT += rawDt; sampleN++;
+    if (sampleN < 60) return;
+    const avg = sampleT / sampleN;
+    sampleT = 0; sampleN = 0;
+    if (avg > 0.0185 && level < LEVELS.length - 1) { applyLevel(level + 1); warm = 60; } // slower than ~54 fps
+  };
+  let lastDraw = 0;
+
   const tmpP = new THREE.Vector3();
 
   const lerpState = (p) => {
@@ -429,10 +466,15 @@ export function createScene(canvas, { onVeil } = {}) {
   const clock = new THREE.Timer();
   let running = true;
 
-  const tick = () => {
+  const tick = (now) => {
     if (!running) return;
+    const cap = LEVELS[level].fps;
+    if (cap && now - lastDraw < 1000 / cap - 2) { requestAnimationFrame(tick); return; }
+    lastDraw = now;
     clock.update();
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const rawDt = clock.getDelta();
+    if (!cap) watchFrame(rawDt);
+    const dt = Math.min(rawDt, 0.05);
     const t = clock.getElapsed();
     lerpState(progress);
 
@@ -490,7 +532,7 @@ export function createScene(canvas, { onVeil } = {}) {
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) running = false;
-    else if (!running) { running = true; clock.update(); requestAnimationFrame(tick); }
+    else if (!running) { running = true; warm = 0; sampleT = 0; sampleN = 0; clock.update(); requestAnimationFrame(tick); }
   });
 
   return {
