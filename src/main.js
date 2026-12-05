@@ -33,7 +33,7 @@ $$('a[href^="#"]').forEach((a) =>
     const el = id === '#' ? null : $(id);
     if (!el) return;
     e.preventDefault();
-    $('#nav').classList.remove('open');
+    closeMenu();
     lenis.scrollTo(el, { duration: 2.2, offset: 0 });
     const svc = a.dataset.service;
     if (svc) $('#service').value = svc;
@@ -136,7 +136,21 @@ $$('.card').forEach((c) => c.addEventListener('pointermove', (e) => {
   c.style.setProperty('--my', `${e.clientY - r.top}px`);
 }));
 
-$('#menuBtn').addEventListener('click', () => $('#nav').classList.toggle('open'));
+function closeMenu() {
+  if (!$('#nav').classList.contains('open')) return;
+  $('#nav').classList.remove('open');
+  $('#menuBtn').textContent = 'Menu';
+  $('#menuBtn').setAttribute('aria-expanded', 'false');
+  lenis.start();
+}
+$('#menuBtn').addEventListener('click', () => {
+  if ($('#nav').classList.contains('open')) return closeMenu();
+  $('#nav').classList.add('open');
+  $('#menuBtn').textContent = 'Close';
+  $('#menuBtn').setAttribute('aria-expanded', 'true');
+  lenis.stop();
+});
+addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
 
 /* ---------------- contact form ---------------- */
 const form = $('#contactForm'), status = $('#formStatus');
