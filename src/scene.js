@@ -174,7 +174,7 @@ export function createScene(canvas, { onVeil } = {}) {
       pos.setY(i, heightAt(pos.getX(i), pos.getZ(i)));
     }
     g.computeVertexNormals();
-    const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#9fb0c9', roughness: 0.95, metalness: 0 }));
+    const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#7486a6', roughness: 0.95, metalness: 0 }));
     scene.add(ground);
 
     // distant ice peaks

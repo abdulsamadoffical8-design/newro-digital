@@ -1,13 +1,13 @@
 :root {
   --bg: #060a14;
   --ice: #e6f0ff;
-  --ice-dim: rgba(230, 240, 255, 0.62);
+  --ice-dim: rgba(236, 243, 255, 0.86);
   --ice-faint: rgba(230, 240, 255, 0.14);
   --blue: #008cff;
   --warm: #ffbc51;
   --peach: #ffd3a0;
   --line: rgba(200, 220, 255, 0.16);
-  --panel: rgba(10, 16, 32, 0.55);
+  --panel: rgba(7, 12, 26, 0.78);
   --display: 'Space Grotesk', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --pad: clamp(20px, 4vw, 56px);
@@ -27,7 +27,7 @@ body {
 body.loading { overflow: hidden; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
-em { font-style: normal; color: var(--peach); background: linear-gradient(100deg, var(--warm), var(--peach) 45%, #b9c3e6); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+em { font-style: normal; color: var(--peach); background: linear-gradient(100deg, var(--warm), var(--peach) 55%, #ffe9cf); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .mono { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
 .blue { color: var(--blue); }
 ::selection { background: var(--blue); color: #fff; }
@@ -155,7 +155,7 @@ p { color: var(--ice-dim); line-height: 1.6; font-size: 16px; }
 .trusted > span { color: var(--ice-dim); white-space: nowrap; }
 .marquee { overflow: hidden; flex: 1; mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .marquee__track { display: flex; gap: 70px; width: max-content; animation: marquee 22s linear infinite; }
-.marquee__track span { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: rgba(230, 240, 255, 0.45); }
+.marquee__track span { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: rgba(230, 240, 255, 0.72); }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* services */
@@ -164,7 +164,7 @@ p { color: var(--ice-dim); line-height: 1.6; font-size: 16px; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34vh; }
 .card {
   position: relative; padding: 28px; border: 1px solid var(--line); border-radius: 18px;
-  background: linear-gradient(160deg, rgba(230, 240, 255, 0.07), rgba(10, 16, 32, 0.6));
+  background: linear-gradient(160deg, rgba(20, 30, 54, 0.82), rgba(7, 12, 26, 0.88));
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   display: flex; flex-direction: column; gap: 16px; overflow: hidden;
   transition: border-color 0.4s, transform 0.6s var(--ease) !important;
@@ -284,3 +284,20 @@ p { color: var(--ice-dim); line-height: 1.6; font-size: 16px; }
   .marquee__track, .grain { animation: none; }
 }
 body.no-gl{background:radial-gradient(80% 60% at 50% 70%,#1a2340,#060a14)}
+
+/* ---------- legibility over the 3D scene ---------- */
+h1, h2, h3, p, .kicker, .stat, .hero__top, .marquee__track span {
+  text-shadow: 0 2px 28px rgba(3, 6, 14, 0.85), 0 1px 4px rgba(3, 6, 14, 0.7);
+}
+em { text-shadow: none; filter: drop-shadow(0 2px 14px rgba(3, 6, 14, 0.8)) drop-shadow(0 1px 2px rgba(3, 6, 14, 0.6)); }
+.card p, .proj p, .quote p, .form, .steps p { text-shadow: none; }
+.hud-bottom, .hud-side { text-shadow: 0 1px 6px rgba(3, 6, 14, 0.9); }
+/* soft dark scrims behind the text columns (the 3D stays visible on the other side) */
+.hero { background: linear-gradient(to top, rgba(4, 7, 16, 0.85) 0%, rgba(4, 7, 16, 0.35) 45%, transparent 70%), linear-gradient(90deg, rgba(4, 7, 16, 0.55), transparent 55%); }
+.about { background: linear-gradient(90deg, rgba(4, 7, 16, 0.82) 0%, rgba(4, 7, 16, 0.5) 40%, transparent 65%); }
+.process, .contact { background: linear-gradient(270deg, rgba(4, 7, 16, 0.82) 0%, rgba(4, 7, 16, 0.5) 40%, transparent 65%); }
+.services, .work, .voices { background: linear-gradient(to bottom, rgba(4, 7, 16, 0.55), transparent 35%, transparent 60%, rgba(4, 7, 16, 0.6)); }
+@media (max-width: 820px) {
+  .about, .process, .contact, .services, .work, .voices { background: rgba(4, 7, 16, 0.55); }
+  .hero { background: linear-gradient(to top, rgba(4, 7, 16, 0.9) 0%, rgba(4, 7, 16, 0.5) 55%, transparent 80%); }
+}
