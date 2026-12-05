@@ -1,16 +1,15 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /* ------------------------------------------------------------------ *
- *  newro — "The Igloo"
- *  An ice-block igloo on a snowfield at night. Inside sits the newro
- *  core: the gradient orb wrapped in its triangular frame (the logo,
- *  rebuilt in 3D). Scroll lifts the blocks apart to reveal the core,
- *  then rebuilds the igloo at the end.
+ *  newro — "The Dome"
+ *  A frosted half-globe of ice on a snowfield at night. Inside floats the newro
+ *  planet: the gradient globe passing through its triangular ring (the logo,
+ *  rebuilt in 3D, Saturn-style). Scroll dissolves the dome to reveal it,
+ *  then closes the dome again at the end.
  * ------------------------------------------------------------------ */
 
 const BG = new THREE.Color('#060a14');
@@ -19,10 +18,10 @@ const BLUE = new THREE.Color('#008cff');
 
 // Camera / scene states, one per page section (see index.html order).
 // pos: camera position · look: target · shift: horizontal frame offset
-// explode: 0 = igloo built, 1 = blocks floating · core: orb lift/scale
+// explode: 0 = dome closed, 1 = dome dissolved · core: planet lift/scale
 export const STATES = [
   { pos: [0, 2.6, 15.5], look: [0, 1.9, 0], shift: 0.2, explode: 0, core: 0, veil: 0 }, // hero
-  { pos: [-11, 4.6, 10], look: [0, 1.7, 0], shift: 0.24, explode: 0.04, core: 0, veil: 0.15 }, // about
+  { pos: [-11, 4.6, 10], look: [0, 1.7, 0], shift: 0.24, explode: 0, core: 0, veil: 0.15 }, // about
   { pos: [0, 3.4, 14.5], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.3 }, // services
   { pos: [9, 5, 11], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.6 }, // work
   { pos: [-5, 15, 7], look: [0, 0.6, 0], shift: -0.24, explode: 0, core: 0, veil: 0.25 }, // process — top-down blueprint
@@ -209,105 +208,79 @@ export function createScene(canvas, { onVeil } = {}) {
       }),
     );
     spill.rotation.x = -Math.PI / 2;
-    spill.scale.set(0.75, 1.25, 1);
-    spill.position.set(0, 0.03, 5.6);
+    spill.scale.setScalar(1.15);
+    spill.position.set(0, 0.04, 0);
     scene.add(spill);
     scene.userData.spill = spill.material;
   }
 
-  /* ---------------- the igloo (instanced ice blocks) ---------------- */
-  const iceMat = new THREE.MeshPhysicalMaterial({
-    color: '#d9ecff', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, ior: 1.31, specularIntensity: 1,
-  });
-  const iceUniforms = { uWarm: { value: 1 }, uTime: { value: 0 } };
-  iceMat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, iceUniforms);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWarm; uniform float uTime;')
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-         float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.4);
-         totalEmissiveRadiance += vec3(.35,.7,1.) * fr * .5 + vec3(.05,.1,.16);               // icy rim
-         totalEmissiveRadiance += vec3(1.,.55,.22) * uWarm * (.04 + .22*fr);  // core glow bleeding through`,
-      );
-  };
-
-  const blocks = []; // {pos, quat, scale, dir, axis, spin, delay}
+  /* ---------------- the dome: a smooth half-globe of frosted ice ---------------- */
   const R = 3.2;
-  const addBlock = (p, xAxis, yAxis, zAxis, scale = [1, 1, 1]) => {
-    const m = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
-    const q = new THREE.Quaternion().setFromRotationMatrix(m);
-    const outward = p.clone().setY(0).normalize().multiplyScalar(rand(1.2, 3.2));
-    outward.y = rand(0.8, 3.2) + p.y * 0.5;
-    blocks.push({
-      pos: p.clone(), quat: q, scale: new THREE.Vector3(...scale),
-      dir: outward, ringA: Math.atan2(p.x, p.z) + rand(-0.15, 0.15), ringR: rand(4.3, 6.8), ringY: rand(-0.35, 0.35), axis: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(),
-      spin: rand(0.6, 2.4) * Math.PI, delay: (1 - p.y / R) * 0.55 + rand(0, 0.25), phase: rand(0, 6.28),
-    });
-  };
+  const domeUniforms = { uTime: { value: 0 }, uOpen: { value: 0 }, uWarm: { value: 1 } };
+  const domeMat = (side, strength) => new THREE.ShaderMaterial({
+    uniforms: domeUniforms,
+    side, transparent: true, depthWrite: false,
+    vertexShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV; varying vec3 vL;
+      void main(){
+        vL = position;
+        vec4 mv = modelViewMatrix*vec4(position,1.);
+        vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix*mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV; varying vec3 vL;
+      uniform float uTime; uniform float uOpen; uniform float uWarm;
+      float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+                   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      float line(float x){ float w = fwidth(x)*1.2; return 1. - smoothstep(0., w, .5 - abs(fract(x) - .5)); }
+      void main(){
+        vec3 N = normalize(vN);
+        float fr = pow(1. - abs(dot(N, normalize(vV))), 2.);
+        float y = clamp(vL.y / ${R.toFixed(2)}, 0., 1.);
+        float frost = n3(vL*3.) * .6 + n3(vL*8.) * .4;
 
-  // dome
-  const rows = 10;
-  for (let k = 0; k < rows; k++) {
-    const phi = (k + 0.5) * (1.42 / rows);
-    const r = R * Math.cos(phi);
-    const y = R * Math.sin(phi);
-    const n = Math.max(5, Math.round((2 * Math.PI * r) / 0.66));
-    const off = (k % 2) * (Math.PI / n);
-    for (let i = 0; i < n; i++) {
-      const th = off + (i / n) * Math.PI * 2;
-      const thw = Math.atan2(Math.sin(th), Math.cos(th));
-      if (y < 1.75 && Math.abs(thw) < 0.36) continue; // door
-      const nrm = new THREE.Vector3(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th));
-      const tan = new THREE.Vector3(Math.cos(th), 0, -Math.sin(th));
-      const up = new THREE.Vector3().crossVectors(nrm, tan);
-      const sx = ((2 * Math.PI * r) / n) / 0.62;
-      addBlock(nrm.clone().multiplyScalar(R), tan, up, nrm, [sx * 0.97, 1, 1]);
-    }
-  }
-  // cap
-  addBlock(new THREE.Vector3(0, R + 0.02, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0), [1.7, 2.4, 0.9]);
-  // entrance tunnel
-  for (let z = 2.85; z < 4.9; z += 0.62) {
-    const per = 7;
-    for (let i = 0; i < per; i++) {
-      const a = ((i + 0.5) / per) * Math.PI;
-      const nrm = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
-      const p = nrm.clone().multiplyScalar(1.12).add(new THREE.Vector3(0, 0, z));
-      addBlock(p, new THREE.Vector3(0, 0, -1), new THREE.Vector3(-Math.sin(a), Math.cos(a), 0), nrm, [0.97, 1.22, 0.9]);
-    }
-  }
+        // dissolve from the top when the dome "opens"
+        float d = n3(vL*1.6) * .55 + y * .45;
+        float cut = uOpen * 1.08;
+        if (d < cut) discard;
+        float edge = 1. - smoothstep(0., .06, d - cut);
 
-  const blockGeo = new RoundedBoxGeometry(0.62, 0.42, 0.44, 2, 0.06);
-  const igloo = new THREE.InstancedMesh(blockGeo, iceMat, blocks.length);
-  igloo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(igloo);
+        // faint globe grid: latitude + longitude lines
+        float phi = asin(y) / 1.5708;
+        float th = atan(vL.x, vL.z) / 6.2832;
+        float grid = max(line(phi * 7.), line(th * 24.)) * (.35 + .65*fr);
 
-  // loose ice chunks around the camp
-  {
-    const n = 26;
-    const chunks = new THREE.InstancedMesh(blockGeo, iceMat, n);
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < n; i++) {
-      let a = rand(0, Math.PI * 2);
-      while (Math.sin(a) > 0.35) a = rand(0, Math.PI * 2); // keep the foreground clear
-      const r = rand(6, 22);
-      const s = rand(0.3, 0.75);
-      const x = Math.cos(a) * r, z = Math.sin(a) * r - 2;
-      m.compose(
-        new THREE.Vector3(x, heightAt(x, z) + 0.08 * s, z),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-0.3, 0.3), rand(0, 6), rand(-0.3, 0.3))),
-        new THREE.Vector3(s, s, s),
-      );
-      chunks.setMatrixAt(i, m);
-    }
-    scene.add(chunks);
-  }
+        vec3 ice = vec3(.72,.86,1.);
+        vec3 col = ice * (.06 + fr*.95 + frost*.08);
+        col += vec3(.55,.8,1.) * grid * .35;
+        col += vec3(1.,.62,.32) * uWarm * pow(1. - y, 2.) * .22;   // warm core light near the base
+        col += vec3(.2,.6,1.) * edge * 2.2;                           // glowing dissolve edge
+        float a = clamp(.05 + fr*.75 + frost*.05 + grid*.25 + edge, 0., 1.) * ${strength.toFixed(2)};
+        gl_FragColor = vec4(col, a);
+      }`,
+  });
+  const domeGeo = new THREE.SphereGeometry(R, 128, 48, 0, Math.PI * 2, 0, Math.PI / 2);
+  const domeBack = new THREE.Mesh(domeGeo, domeMat(THREE.BackSide, 0.45));
+  const domeFront = new THREE.Mesh(domeGeo, domeMat(THREE.FrontSide, 1));
+  domeBack.renderOrder = 1; domeFront.renderOrder = 3;
+  scene.add(domeBack, domeFront);
 
-  /* ---------------- the newro core (logo in 3D) ---------------- */
+  // bright ice ring where the dome meets the snow
+  const baseRing = new THREE.Mesh(
+    new THREE.TorusGeometry(R, 0.045, 12, 160),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color('#bfe2ff').multiplyScalar(1.6), transparent: true }),
+  );
+  baseRing.rotation.x = Math.PI / 2;
+  baseRing.position.y = 0.03;
+  scene.add(baseRing);
+
+  /* ---------------- the newro core: the logo as a planet ---------------- */
   const core = new THREE.Group();
-  core.position.set(0, 1.35, 0);
+  core.position.set(0, 1.5, 0);
+  const ORB_R = 0.95;
   scene.add(core);
 
   const orbMat = new THREE.ShaderMaterial({
@@ -325,41 +298,48 @@ export function createScene(canvas, { onVeil } = {}) {
       void main(){
         // the logo's light comes from the upper right
         vec3 L = normalize(vec3(.55,.75,.35));
-        float t = dot(vN, normalize(vec3(.5,.7,.5)))*.5+.5;
-        vec3 navy = vec3(.01,.03,.09), lav = vec3(.36,.38,.52), peach = vec3(.95,.66,.46), gold = vec3(1.,.8,.4);
-        vec3 c = mix(navy, lav, smoothstep(.05,.5,t));
-        c = mix(c, peach, smoothstep(.45,.75,t));
-        c = mix(c, gold, smoothstep(.75,1.,t));
-        float shimmer = .04*sin(vLocal.y*14.+uTime*1.5)*sin(vLocal.x*11.-uTime);
+        // logo palette: gold highlight top-right → peach → lavender-grey → deep navy bottom-left
+        float t = dot(vN, normalize(vec3(.62,.62,.18)))*.5+.5;
+        vec3 navy = vec3(.005,.015,.05), lav = vec3(.4,.42,.56), peach = vec3(1.,.72,.5), gold = vec3(1.,.82,.36);
+        vec3 c = mix(navy, lav, smoothstep(.22,.48,t));
+        c = mix(c, peach, smoothstep(.48,.72,t));
+        c = mix(c, gold, smoothstep(.74,.98,t));
+        float shimmer = 0.;
         float fr = pow(1.-max(dot(vN,vV),0.),3.);
-        c += vec3(.0,.45,1.)*fr*.6 + shimmer;
+        c += vec3(.0,.45,1.)*fr*.3*(1.-t) + shimmer;
+        c = pow(c, vec3(2.2)) * 1.25; // palette is sRGB; the composer works in linear
         gl_FragColor = vec4(c*uGlow, 1.);
       }`,
   });
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.95, 96, 64), orbMat);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(ORB_R, 96, 64), orbMat);
   core.add(orb);
 
-  // triangular frame — outer triangle with inner triangle hole, extruded
+  // Triangular ring, Saturn-style: the globe sits inside the triangle's opening
+  // (inner in-radius > globe radius), the ring lies in a tilted orbital plane.
   const tri = (rad) => {
     const s = new THREE.Shape();
     for (let i = 0; i < 3; i++) {
-      const a = Math.PI / 2 + (i * Math.PI * 2) / 3;
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 3;
       const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
       i ? s.lineTo(x, y) : s.moveTo(x, y);
     }
     s.closePath();
     return s;
   };
-  const frameShape = tri(2.05);
-  frameShape.holes.push(tri(1.72));
-  const frameGeo = new THREE.ExtrudeGeometry(frameShape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
-  frameGeo.center();
-  const frame = new THREE.Mesh(frameGeo, new THREE.MeshStandardMaterial({ color: '#f2f4f8', roughness: 0.28, metalness: 0.2, emissive: '#3a4660', emissiveIntensity: 0.35 }));
-  const frameHolder = new THREE.Group();
-  frameHolder.rotation.set(-0.55, 0.2, 0.55); // tilted like the logo
-  frameHolder.add(frame);
-  core.add(frameHolder);
-  frameHolder.scale.setScalar(0.92);
+  const innerR = ORB_R * 2 * 1.12;          // in-radius = innerR/2 ≈ 1.06 × globe radius
+  const frameShape = tri(innerR + 0.42);    // band width ≈ 0.21
+  frameShape.holes.push(tri(innerR));
+  const frameGeo = new THREE.ExtrudeGeometry(frameShape, { depth: 0.11, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2 });
+  frameGeo.translate(0, 0, -0.055);
+  const frame = new THREE.Mesh(frameGeo, new THREE.MeshStandardMaterial({ color: '#eceef2', roughness: 0.38, metalness: 0.08, emissive: '#2a3348', emissiveIntensity: 0.25 }));
+  frame.rotation.x = -Math.PI / 2;           // lay the ring into the orbital plane
+  const ringSpin = new THREE.Group();        // spins within the plane
+  ringSpin.add(frame);
+  const ringTilt = new THREE.Group();        // the planet's axial tilt, like the logo
+  ringTilt.rotation.set(0.42, 0, 0.36);
+  ringTilt.add(ringSpin);
+  core.add(ringTilt);
+  const frameHolder = ringTilt;
 
   // small blue satellite = the dot from the wordmark
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color('#1a9bff').multiplyScalar(2.2) }));
@@ -428,29 +408,7 @@ export function createScene(canvas, { onVeil } = {}) {
   };
   addEventListener('resize', resize);
 
-  const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpQ2 = new THREE.Quaternion(), tmpP = new THREE.Vector3();
-  // exploded blocks settle into a tilted ring around the core — an echo of the logo's frame
-  const ringEuler = new THREE.Euler(1.1, 0, 0.42);
-  const ringQ = new THREE.Quaternion().setFromEuler(ringEuler);
-  const ringC = new THREE.Vector3(0, 2.4, 0);
-  const ringP = new THREE.Vector3();
-  const updateBlocks = (e, t) => {
-    for (let i = 0; i < blocks.length; i++) {
-      const b = blocks[i];
-      const k = smooth(clamp01((e - b.delay * 0.45) / 0.55));
-      const a = b.ringA + t * 0.06;
-      ringP.set(Math.sin(a) * b.ringR, b.ringY, Math.cos(a) * b.ringR).applyQuaternion(ringQ).add(ringC);
-      // arc out through the 'outward' direction, land on the ring
-      tmpP.copy(b.pos).lerp(ringP, k).addScaledVector(b.dir, Math.sin(k * Math.PI) * 0.6);
-      tmpP.y += Math.sin(t * 0.8 + b.phase) * 0.12 * k;
-      tmpQ2.setFromAxisAngle(b.axis, b.spin * k + Math.sin(t * 0.5 + b.phase) * 0.15 * k);
-      tmpQ.copy(tmpQ2).multiply(b.quat);
-      tmpM.compose(tmpP, tmpQ, b.scale);
-      igloo.setMatrixAt(i, tmpM);
-    }
-    igloo.instanceMatrix.needsUpdate = true;
-  };
-  updateBlocks(0, 0);
+  const tmpP = new THREE.Vector3();
 
   const lerpState = (p) => {
     const i = Math.min(STATES.length - 1, Math.max(0, Math.floor(p)));
@@ -464,7 +422,6 @@ export function createScene(canvas, { onVeil } = {}) {
   };
 
   const clock = new THREE.Timer();
-  let lastExplode = -1;
   let running = true;
 
   const tick = () => {
@@ -495,23 +452,22 @@ export function createScene(canvas, { onVeil } = {}) {
 
     // core
     const c = cur.core;
-    core.position.y = 1.35 + c * 1.05 + Math.sin(t * 0.9) * 0.05;
-    core.scale.setScalar(1 + c * 0.3);
+    core.position.y = 1.5 + c * 0.95 + Math.sin(t * 0.9) * 0.05;
+    core.scale.setScalar(0.78 + c * 0.55);
     orb.rotation.y = t * 0.15;
-    frameHolder.rotation.y = 0.2 + Math.sin(t * 0.3) * 0.35 + c * 0.25;
-    frameHolder.rotation.x = -0.55 + Math.sin(t * 0.4) * 0.08 - mouseS.y * 0.15;
-    frameHolder.rotation.z = 0.55 + mouseS.x * 0.2;
-    dot.position.set(Math.cos(t * 0.6) * 1.75, 0.35 + Math.sin(t * 0.9) * 0.4, Math.sin(t * 0.6) * 1.75);
+    ringSpin.rotation.y = t * 0.18;
+    frameHolder.rotation.x = 0.42 + Math.sin(t * 0.4) * 0.05 - mouseS.y * 0.12;
+    frameHolder.rotation.z = 0.36 + mouseS.x * 0.12;
+    dot.position.set(Math.cos(t * 0.5) * 2.3, 0.5 + Math.sin(t * 0.5) * 0.5, Math.sin(t * 0.5) * 2.3);
     orbMat.uniforms.uTime.value = t;
-    orbMat.uniforms.uGlow.value = 0.78 + c * 0.08;
+    orbMat.uniforms.uGlow.value = 0.9 + c * 0.05;
 
-    if (Math.abs(cur.explode - lastExplode) > 0.0005 || cur.explode > 0.01) {
-      updateBlocks(cur.explode, t);
-      lastExplode = cur.explode;
-    }
+    domeUniforms.uOpen.value = cur.explode;
+    domeUniforms.uTime.value = t;
+    baseRing.material.opacity = 1 - cur.explode * 0.85;
 
-    inner.intensity = (16 + Math.sin(t * 2.1) * 1.5 + Math.sin(t * 5.3) * 0.8) * (1 - cur.explode * 0.75);
-    iceUniforms.uWarm.value = (1 - cur.explode * 0.7) * (0.9 + Math.sin(t * 2.1) * 0.08);
+    inner.intensity = (12 + Math.sin(t * 2.1) * 1.2 + Math.sin(t * 5.3) * 0.6) * (1 - cur.explode * 0.5);
+    domeUniforms.uWarm.value = 0.9 + Math.sin(t * 2.1) * 0.08;
     scene.userData.spill.uniforms.uI.value = 1 - cur.explode * 0.8;
     snowMat.uniforms.uTime.value = t;
     scene.userData.stars.uniforms.uTime.value = t;
