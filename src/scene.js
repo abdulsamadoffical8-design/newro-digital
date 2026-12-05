@@ -22,11 +22,12 @@ const BLUE = new THREE.Color('#008cff');
 export const STATES = [
   { pos: [0, 2.6, 15.5], look: [0, 1.9, 0], shift: 0.2, explode: 0, core: 0, veil: 0 }, // hero
   { pos: [-11, 4.6, 10], look: [0, 1.7, 0], shift: 0.24, explode: 0, core: 0, veil: 0.15 }, // about
+  { pos: [0, 2.9, 12], look: [0, 2.45, 0], shift: 0.22, explode: 1, core: 1, veil: 0.08, pose: 1 }, // mark — the logo held in its exact pose
   { pos: [0, 3.4, 14.5], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.3 }, // services
   { pos: [0, 15.5, 5.5], look: [0, 0.4, -0.6], shift: 0, explode: 0, core: 0, veil: 0.1 }, // process — top-down blueprint
   { pos: [9, 5, 11], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.6 }, // work
   { pos: [7, 2.2, 15], look: [0, 2, 0], shift: 0, explode: 0, core: 0, veil: 0.45 }, // testimonials
-  { pos: [-2, 3, 15], look: [0, 1.8, 0], shift: -0.24, explode: 0, core: 0, veil: 0.1 }, // contact
+  { pos: [-2, 3, 15], look: [0, 1.8, 0], shift: -0.36, explode: 0, core: 0, veil: 0.1 }, // contact
 ];
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -388,9 +389,13 @@ export function createScene(canvas, { onVeil } = {}) {
   /* ---------------- state / animation ---------------- */
   const cur = {
     pos: new THREE.Vector3(...STATES[0].pos), look: new THREE.Vector3(...STATES[0].look),
-    shift: 0, explode: 0, core: 0, veil: 0,
+    shift: 0, explode: 0, core: 0, veil: 0, pose: 0,
   };
-  const tgt = { pos: new THREE.Vector3(), look: new THREE.Vector3(), shift: 0, explode: 0, core: 0, veil: 0 };
+  const tgt = { pos: new THREE.Vector3(), look: new THREE.Vector3(), shift: 0, explode: 0, core: 0, veil: 0, pose: 0 };
+  // ring spin + tilt at which the 3D mark lines up with the logo artwork (tuned by eye)
+  const LOGO_SPIN = 0.2, LOGO_TX = 0.42, LOGO_TZ = -0.07;
+  const THIRD = (Math.PI * 2) / 3; // the triangle repeats every 120°
+  let spinFree = 0;
   let progress = 0; // fractional section index
   let intro = 0; // 0 → 1 on enter
   const mouse = new THREE.Vector2(), mouseS = new THREE.Vector2();
@@ -417,7 +422,7 @@ export function createScene(canvas, { onVeil } = {}) {
     const a = STATES[i], b = STATES[j];
     tgt.pos.fromArray(a.pos).lerp(tmpP.fromArray(b.pos), f);
     tgt.look.fromArray(a.look).lerp(tmpP.fromArray(b.look), f);
-    for (const key of ['shift', 'explode', 'core', 'veil']) tgt[key] = a[key] + (b[key] - a[key]) * f;
+    for (const key of ['shift', 'explode', 'core', 'veil', 'pose']) tgt[key] = (a[key] || 0) + ((b[key] || 0) - (a[key] || 0)) * f;
     if (isMobile) tgt.shift = 0;
   };
 
@@ -434,7 +439,7 @@ export function createScene(canvas, { onVeil } = {}) {
     const k = 1 - Math.exp(-dt * 3.2);
     cur.pos.lerp(tgt.pos, k);
     cur.look.lerp(tgt.look, k);
-    for (const key of ['shift', 'explode', 'core', 'veil']) cur[key] += (tgt[key] - cur[key]) * k;
+    for (const key of ['shift', 'explode', 'core', 'veil', 'pose']) cur[key] += (tgt[key] - cur[key]) * k;
     mouseS.lerp(mouse, 1 - Math.exp(-dt * 2.5));
 
     // intro dolly
@@ -455,9 +460,14 @@ export function createScene(canvas, { onVeil } = {}) {
     core.position.y = 1.5 + c * 0.95 + Math.sin(t * 0.9) * 0.05;
     core.scale.setScalar(0.78 + c * 0.55);
     orb.rotation.y = t * 0.15;
-    ringSpin.rotation.y = t * 0.18;
-    frameHolder.rotation.x = 0.42 + Math.sin(t * 0.4) * 0.05 - mouseS.y * 0.12;
-    frameHolder.rotation.z = 0.36 + mouseS.x * 0.12;
+    // free spin, eased into the logo pose (nearest equivalent turn, so it never whips round)
+    const pz = smooth(clamp01(cur.pose));
+    spinFree += dt * 0.18 * (1 - pz); // the spin slows to a stop as the pose takes over
+    const held = LOGO_SPIN + Math.round((spinFree - LOGO_SPIN) / THIRD) * THIRD;
+    ringSpin.rotation.y = spinFree + (held - spinFree) * pz;
+    const loose = 1 - pz * 0.8; // calm the wobble / mouse sway while posed
+    frameHolder.rotation.x = 0.42 + (LOGO_TX - 0.42) * pz + (Math.sin(t * 0.4) * 0.05 - mouseS.y * 0.12) * loose;
+    frameHolder.rotation.z = 0.36 + (LOGO_TZ - 0.36) * pz + mouseS.x * 0.12 * loose;
     dot.position.set(Math.cos(t * 0.5) * 2.3, 0.5 + Math.sin(t * 0.5) * 0.5, Math.sin(t * 0.5) * 2.3);
     orbMat.uniforms.uTime.value = t;
     orbMat.uniforms.uGlow.value = 0.9 + c * 0.05;
