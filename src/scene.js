@@ -23,8 +23,8 @@ export const STATES = [
   { pos: [0, 2.6, 15.5], look: [0, 1.9, 0], shift: 0.2, explode: 0, core: 0, veil: 0 }, // hero
   { pos: [-11, 4.6, 10], look: [0, 1.7, 0], shift: 0.24, explode: 0, core: 0, veil: 0.15 }, // about
   { pos: [0, 3.4, 14.5], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.3 }, // services
-  { pos: [9, 5, 11], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.6 }, // work
   { pos: [0, 15.5, 5.5], look: [0, 0.4, -0.6], shift: 0, explode: 0, core: 0, veil: 0.1 }, // process — top-down blueprint
+  { pos: [9, 5, 11], look: [0, 2.6, 0], shift: 0, explode: 1, core: 1, veil: 0.6 }, // work
   { pos: [7, 2.2, 15], look: [0, 2, 0], shift: 0, explode: 0, core: 0, veil: 0.45 }, // testimonials
   { pos: [-2, 3, 15], look: [0, 1.8, 0], shift: -0.24, explode: 0, core: 0, veil: 0.1 }, // contact
 ];
