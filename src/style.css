@@ -19,7 +19,6 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 body {
   color: var(--ice);
-  background: radial-gradient(80% 60% at 50% 70%, #1a2340, #060a14) fixed;
   font-family: var(--display);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -32,8 +31,7 @@ em { font-style: normal; color: var(--peach); background: linear-gradient(100deg
 .blue { color: var(--blue); }
 ::selection { background: var(--blue); color: #fff; }
 /* ---------- canvas & overlays ---------- */
-#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; opacity: 0; transition: opacity 1.2s var(--ease); }
-#gl.on { opacity: 1; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
 .veil {
   position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
   background: radial-gradient(120% 90% at 50% 45%, rgba(6, 10, 20, 0.25), rgba(6, 10, 20, 0.92));

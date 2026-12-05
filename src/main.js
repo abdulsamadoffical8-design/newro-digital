@@ -1,4 +1,6 @@
 import Lenis from 'lenis';
+import emailjs from '@emailjs/browser';
+import { createScene } from './scene.js';
 
 // EmailJS — same account the current site uses
 const EMAILJS = { publicKey: 'zb5fmeysOHaBH8bZS', service: 'service_j5ebj3m', template: 'waomvf8' };
@@ -9,40 +11,14 @@ const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 document.body.classList.add('loading');
 
-/* ---------------- 3D ----------------
-   three.js (~600 KB) is loaded only after the page is visible, and only when the
-   GPU can actually run it: software renderers (SwiftShader / llvmpipe, no GPU)
-   get the static backdrop instead of a slideshow that freezes the page. */
+/* ---------------- 3D ---------------- */
 const veil = $('#veil');
 let scene = null;
-let progressNow = 0;
-
-function gpuOK() {
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true })
-      || c.getContext('webgl', { failIfMajorPerformanceCaveat: true });
-    if (!gl) return false;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return !/swiftshader|llvmpipe|software|basic render/i.test(name);
-  } catch { return false; }
-}
-
-async function load3D() {
-  if (!gpuOK()) { document.body.classList.add('no-gl'); return; }
-  try {
-    const { createScene } = await import('./scene.js');
-    const canvas = $('#gl');
-    scene = createScene(canvas, { onVeil: (v) => (veil.style.opacity = v.toFixed(3)) });
-    scene.setProgress(progressNow);
-    scene.start();
-    requestAnimationFrame(() => canvas.classList.add('on'));
-  } catch (err) {
-    console.warn('WebGL unavailable, falling back to static background', err);
-    document.body.classList.add('no-gl');
-  }
+try {
+  scene = createScene($('#gl'), { onVeil: (v) => (veil.style.opacity = v.toFixed(3)) });
+} catch (err) {
+  console.warn('WebGL unavailable, falling back to static background', err);
+  document.body.classList.add('no-gl');
 }
 
 /* ---------------- smooth scroll ---------------- */
@@ -78,7 +54,6 @@ const onScroll = () => {
     p = i + clamp01((y - (b - vh * 0.6)) / vh);
     if (y < b + vh * 0.4) break;
   }
-  progressNow = p;
   scene?.setProgress(p);
 
   const idx = Math.min(sections.length - 1, Math.round(p));
@@ -194,7 +169,6 @@ form.addEventListener('submit', async (e) => {
   const btn = form.querySelector('button');
   btn.disabled = true; btn.querySelector('span').textContent = 'Sending…'; set('');
   try {
-    const { default: emailjs } = await import('@emailjs/browser');
     await emailjs.send(EMAILJS.service, EMAILJS.template,
       { from_name: data.name, from_email: data.email, service: data.service, message: data.message },
       { publicKey: EMAILJS.publicKey });
@@ -212,32 +186,31 @@ form.addEventListener('submit', async (e) => {
 const bar = $('#loaderBar'), pct = $('#loaderPct');
 let shown = 0;
 const t0 = performance.now();
-// wait for the fonts only (not every image, not the 3D), and never longer than 1.5 s
-const ready = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
+const ready = Promise.all([document.fonts?.ready, new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r)))]);
 let isReady = false;
 ready.then(() => (isReady = true));
+scene?.renderOnce(); // compile shaders during the loader
 
 (function load() {
   const elapsed = performance.now() - t0;
   const goal = isReady ? 100 : Math.min(90, elapsed / 18);
-  shown += (goal - shown) * 0.15 + 0.5;
+  shown += (goal - shown) * 0.08 + 0.2;
   shown = Math.min(shown, goal);
   bar.style.width = `${shown}%`;
   pct.textContent = `${String(Math.floor(shown)).padStart(3, '0')}%`;
-  if (shown >= 99.5 && elapsed > 500) return enter();
+  if (shown >= 99.5 && elapsed > 1400) return enter();
   requestAnimationFrame(load);
 })();
 
 function enter() {
   $('#loader').classList.add('done');
   document.body.classList.remove('loading');
+  scene?.start();
   lenis.start();
   onScroll();
   $$('.reveal').forEach((el) => io.observe(el));
   $$('.counter').forEach((el) => countIO.observe(el));
-  $('[data-scramble]').forEach((el, i) => setTimeout(() => scramble(el), 400 + i * 60));
-  // start the 3D once the content is on screen and the main thread is quiet
-  (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(load3D, { timeout: 2000 });
+  $$('[data-scramble]').forEach((el, i) => setTimeout(() => scramble(el), 400 + i * 60));
 }
 
 /* ---------------- portfolio carousel (scroll-driven) ---------------- */
