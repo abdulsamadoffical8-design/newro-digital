@@ -36,7 +36,7 @@ $$('a[href^="#"]').forEach((a) =>
     closeMenu();
     lenis.scrollTo(el, { duration: 2.2, offset: 0 });
     const svc = a.dataset.service;
-    if (svc) $('#service').value = svc;
+    if (svc) { const r = $(`input[name="service"][value="${svc}"]`); if (r) r.checked = true; }
   }),
 );
 
