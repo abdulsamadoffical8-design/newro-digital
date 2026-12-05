@@ -10,32 +10,30 @@ const clamp01 = (t) => Math.min(1, Math.max(0, t));
 document.body.classList.add('loading');
 
 /* ---------------- 3D ----------------
-   three.js (~600 KB) is loaded only after the page is visible, and only when the
-   GPU can actually run it: software renderers (SwiftShader / llvmpipe, no GPU)
-   get the static backdrop instead of a slideshow that freezes the page. */
+   three.js (~600 KB) is loaded only after the page is visible. The 3D always runs;
+   on software renderers (SwiftShader / llvmpipe, no GPU) it starts at the lightest
+   quality level so it can't freeze the page. */
 const veil = $('#veil');
 let scene = null;
 let progressNow = 0;
 
-function gpuOK() {
+function softwareGL() {
   try {
     const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true })
-      || c.getContext('webgl', { failIfMajorPerformanceCaveat: true });
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
     if (!gl) return false;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return !/swiftshader|llvmpipe|software|basic render/i.test(name);
+    return /swiftshader|llvmpipe/i.test(name);
   } catch { return false; }
 }
 
 async function load3D() {
-  if (!gpuOK()) { document.body.classList.add('no-gl'); return; }
   try {
     const { createScene } = await import('./scene.js');
     const canvas = $('#gl');
-    scene = createScene(canvas, { onVeil: (v) => (veil.style.opacity = v.toFixed(3)) });
+    scene = createScene(canvas, { onVeil: (v) => (veil.style.opacity = v.toFixed(3)), lite: softwareGL() });
     scene.setProgress(progressNow);
     scene.start();
     requestAnimationFrame(() => canvas.classList.add('on'));

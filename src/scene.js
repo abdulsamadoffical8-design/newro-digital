@@ -34,7 +34,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
-export function createScene(canvas, { onVeil } = {}) {
+export function createScene(canvas, { onVeil, lite = false } = {}) {
   const isMobile = matchMedia('(max-width: 820px)').matches;
   const lowPower = isMobile || (navigator.hardwareConcurrency || 8) <= 4;
 
@@ -439,6 +439,7 @@ export function createScene(canvas, { onVeil } = {}) {
     snowMat.uniforms.uPR.value = q.dpr;
     scene.userData.stars.uniforms.uPR.value = q.dpr;
   };
+  if (lite) applyLevel(LEVELS.length - 1); // no GPU: start at the lightest level
   let sampleT = 0, sampleN = 0, warm = 0;
   const watchFrame = (rawDt) => {
     if (warm < 90) { warm++; return; } // skip shader compile / intro hitches
