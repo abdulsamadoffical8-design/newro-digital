@@ -9,14 +9,16 @@
   <link rel="icon" type="image/webp" href="/mark.webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <!-- loader -->
   <div class="loader" id="loader">
     <div class="loader__inner">
-      <img src="/mark.webp" alt="" class="loader__mark" />
+      <img src="/mark.webp" alt="" class="loader__mark" fetchpriority="high" />
       <div class="loader__word">newro<span class="blue">.</span></div>
       <div class="loader__bar"><i id="loaderBar"></i></div>
       <div class="mono loader__meta"><span>Building the dome</span><span id="loaderPct">000%</span></div>
